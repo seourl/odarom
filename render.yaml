@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: odarom
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn server:app
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: EMAIL_LOGIN
+        sync: false
+      - key: EMAIL_PASSWORD
+        sync: false

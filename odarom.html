@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<!-- «Отдам даром» — сборка v15 -->
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b3d2e">
+<title>Отдам даром</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.min.css">
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';document.head.appendChild(s);"></script>
+<style>
+:root{--g1:#0b3d2e;--g2:#0f9d76;--amber:#f59e0b;--ink:#17251f;--muted:#66756d;--glass:rgba(255,255,255,.72)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{font-family:"PT Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:linear-gradient(160deg,#eef6f1 0%,#f9f6ee 55%,#edf1f7 100%);color:var(--ink);padding-bottom:92px;font-size:16px}
+button{font-family:inherit;cursor:pointer}
+.app-header{position:sticky;top:0;z-index:60;color:#fff;background:linear-gradient(135deg,#0b3d2e 0%,#0f9d76 100%);border-radius:0 0 22px 22px;box-shadow:0 10px 26px rgba(11,61,46,.28);overflow:hidden;padding-bottom:14px}
+.hdr-row{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 10px}
+.brand{font-weight:700;font-size:20px;letter-spacing:.3px;display:flex;align-items:center;gap:8px}
+.hdr-right{display:flex;gap:8px;align-items:center}
+.glass-chip{background:rgba(255,255,255,.16);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.28);border-radius:99px;padding:5px 12px;font-size:12px;font-weight:700}
+.glass-btn{background:rgba(255,255,255,.16);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.28);color:#fff;border-radius:99px;padding:7px 14px;font-size:13px;font-weight:700;transition:background .2s}
+.glass-btn:active{background:rgba(255,255,255,.3)}
+.map-strip{position:relative;margin:2px 0 0;height:132px}
+.map-strip #stripMap{position:absolute;inset:0;background:linear-gradient(120deg,#0d4a37,#157a5b 60%,#1b8f6a)}
+
+.strip-title{font-weight:700;font-size:21px;text-shadow:0 2px 10px rgba(0,0,0,.45)}
+.strip-sub{font-size:13px;opacity:.92;text-shadow:0 1px 6px rgba(0,0,0,.4)}
+.strip-btn{pointer-events:auto;background:rgba(255,255,255,.9);backdrop-filter:blur(8px);color:#0b3d2e;border:0;border-radius:99px;padding:10px 18px;font-weight:700;font-size:14px;box-shadow:0 6px 16px rgba(0,0,0,.3);transition:transform .15s}
+.strip-btn:active{transform:scale(.96)}
+main{max-width:720px;margin:0 auto;padding:14px 14px 0}
+.panel{display:none}
+.panel.show{display:block;animation:pop .25s ease}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.searchbar{display:flex;gap:8px;margin-bottom:10px}
+.searchbar input{flex:1;border:0;border-radius:16px;padding:13px 16px;font-size:15px;background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 2px 10px rgba(23,37,31,.07);border:1px solid rgba(11,110,79,.12);outline:none;transition:border .2s,box-shadow .2s}
+.searchbar input:focus{border-color:#0f9d76;box-shadow:0 0 0 3px rgba(15,157,118,.15)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex-shrink:0;border:1px solid rgba(11,110,79,.18);background:var(--glass);backdrop-filter:blur(10px);border-radius:99px;padding:8px 14px;font-size:13px;font-weight:700;color:#2c4a3e;transition:all .2s}
+.chip.on{background:linear-gradient(135deg,#0b6e4f,#14a376);color:#fff;border-color:transparent;box-shadow:0 4px 12px rgba(15,157,118,.35)}
+.mode-tabs{display:flex;background:var(--glass);backdrop-filter:blur(12px);border-radius:14px;padding:4px;margin-bottom:14px;box-shadow:0 2px 10px rgba(23,37,31,.07)}
+.mode-tabs button{flex:1;border:0;background:none;border-radius:11px;padding:9px;font-size:13px;font-weight:700;color:var(--muted);transition:all .2s}
+.mode-tabs button.on{background:linear-gradient(135deg,#0b6e4f,#14a376);color:#fff;box-shadow:0 4px 12px rgba(15,157,118,.3)}
+.feed{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(min-width:560px){.feed{grid-template-columns:repeat(3,1fr)}}
+.card{background:rgba(255,255,255,.88);backdrop-filter:blur(8px);border-radius:20px;overflow:hidden;box-shadow:0 6px 18px rgba(23,37,31,.1),0 1px 3px rgba(23,37,31,.06);border:1px solid rgba(255,255,255,.6);transition:transform .2s,box-shadow .2s;display:flex;flex-direction:column}
+.card:hover{transform:translateY(-3px);box-shadow:0 12px 26px rgba(23,37,31,.16)}
+.ph{position:relative;aspect-ratio:4/3;background:linear-gradient(135deg,#d7efe2,#eef3da);display:grid;place-items:center;font-size:44px;overflow:hidden}
+.ph img{width:100%;height:100%;object-fit:cover;transition:transform .35s}
+.card:hover .ph img{transform:scale(1.05)}
+.badge{position:absolute;top:8px;left:8px;font-size:11px;font-weight:700;color:#fff;border-radius:99px;padding:4px 9px;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.b-free{background:linear-gradient(135deg,#16a34a,#22c55e)}
+.b-swap{background:linear-gradient(135deg,#2563eb,#3b82f6)}
+.b-both{background:linear-gradient(135deg,#d97706,#f59e0b)}
+.fav-btn{position:absolute;top:6px;right:6px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.85);font-size:17px;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.card-body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:4px;flex:1}
+.card-title{font-weight:700;font-size:14px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card-price{font-size:12px;font-weight:700}
+.price-free{color:#15803d}.price-swap{color:#1d4ed8}.price-both{color:#b45309}
+.card-meta{font-size:11px;color:var(--muted);margin-top:auto}
+.empty{text-align:center;color:var(--muted);padding:40px 20px;font-size:14px}
+#bigmap{position:absolute;inset:0}
+.panel.map-panel{position:fixed;inset:0 0 92px 0;z-index:1}
+.map-legend{position:absolute;top:12px;left:12px;z-index:10;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:16px;padding:10px 14px;font-size:12px;box-shadow:0 6px 20px rgba(0,0,0,.18);line-height:1.9}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.map-btns{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);z-index:10;display:flex;gap:10px}
+.map-btn{background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.7);border-radius:99px;padding:11px 20px;font-weight:700;font-size:14px;color:#0b3d2e;box-shadow:0 8px 22px rgba(0,0,0,.22);transition:transform .15s}
+.map-btn:active{transform:scale(.95)}
+.leaflet-control-attribution{font-size:10px!important;background:rgba(255,255,255,.75)!important;border-radius:10px 0 0 0}
+.leaflet-control-attribution a{color:#555}
+.pin{width:34px;height:34px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);display:grid;place-items:center;color:#fff;font-size:15px;box-shadow:0 4px 10px rgba(0,0,0,.3);border:2px solid #fff}
+.pin>span{transform:rotate(45deg)}
+.pin.free{background:linear-gradient(135deg,#16a34a,#22c55e)}
+.pin.swap{background:linear-gradient(135deg,#2563eb,#3b82f6)}
+.pin.both{background:linear-gradient(135deg,#d97706,#f59e0b)}
+.leaflet-popup-content{border-radius:16px;padding:0;overflow:hidden;box-shadow:0 12px 30px rgba(0,0,0,.25);font-family:inherit}
+.gpop{width:210px}
+.gpop img{width:100%;height:110px;object-fit:cover;display:block}
+.gpop .gp-body{padding:10px 12px}
+.gpop .gp-t{font-weight:700;font-size:14px;margin-bottom:3px}
+.gpop .gp-m{font-size:12px;color:var(--muted);margin-bottom:8px}
+.gpop .gp-btn{display:inline-block;background:linear-gradient(135deg,#0b6e4f,#14a376);color:#fff;border:0;border-radius:99px;padding:7px 14px;font-size:12px;font-weight:700;text-decoration:none}
+.gpop .gp-2g{font-size:11px;color:#1d4ed8;display:block;margin-top:7px}
+.frm{display:flex;flex-direction:column;gap:12px}
+.frm label{font-size:13px;font-weight:700;color:#2c4a3e;display:block;margin-bottom:5px}
+.frm input,.frm select,.frm textarea{width:100%;border:1px solid rgba(11,110,79,.18);background:var(--glass);backdrop-filter:blur(10px);border-radius:14px;padding:12px 14px;font-size:15px;font-family:inherit;outline:none;transition:border .2s,box-shadow .2s}
+.frm input:focus,.frm select:focus,.frm textarea:focus{border-color:#0f9d76;box-shadow:0 0 0 3px rgba(15,157,118,.15)}
+.seg{display:flex;background:var(--glass);backdrop-filter:blur(10px);border-radius:14px;padding:4px;gap:4px;box-shadow:0 2px 8px rgba(23,37,31,.06)}
+.seg button{flex:1;border:0;background:none;border-radius:11px;padding:10px 6px;font-size:13px;font-weight:700;color:var(--muted);transition:all .2s}
+.seg button.on{background:#fff;color:#0b6e4f;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.photo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.photo-cell{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:#e8efe9}
+.photo-cell img{width:100%;height:100%;object-fit:cover}
+.photo-cell .rm{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(23,37,31,.7);color:#fff;font-size:13px;line-height:1}
+.add-photo{border:2px dashed rgba(11,110,79,.35);border-radius:14px;display:grid;place-items:center;font-size:26px;color:#0b6e4f;background:rgba(255,255,255,.5)}
+#minimap{height:220px;border-radius:16px;overflow:hidden;box-shadow:0 6px 18px rgba(23,37,31,.12);position:relative}
+.mini-row{display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap}
+.mini-hint{font-size:12px;color:var(--muted)}
+.addr-sug{position:absolute;left:0;right:0;top:calc(100% + 4px);background:#fff;border:1px solid rgba(15,157,118,.3);border-radius:14px;box-shadow:0 14px 30px rgba(23,37,31,.2);z-index:60;max-height:230px;overflow:auto}
+.addr-sug div{padding:10px 12px;font-size:14px;border-bottom:1px solid #eef2f1;cursor:pointer}
+.addr-sug div:last-child{border-bottom:0}
+.addr-sug div:hover{background:#f0faf6}
+.btn-pub{border:0;border-radius:16px;padding:15px;font-size:16px;font-weight:700;color:#fff;background:linear-gradient(135deg,#0b6e4f,#14a376);box-shadow:0 8px 20px rgba(15,157,118,.4);transition:transform .15s}
+.frm>.btn-pub{position:sticky;bottom:10px;z-index:30;margin-top:14px;border:2px solid #fff}
+.btn-pub:active{transform:scale(.97)}
+.tabs-auth{display:flex;gap:8px;margin-bottom:14px}
+.tabs-auth button{flex:1;border:0;border-radius:14px;padding:11px;font-weight:700;background:var(--glass);backdrop-filter:blur(10px);color:var(--muted);font-size:14px}
+.tabs-auth button.on{background:linear-gradient(135deg,#0b6e4f,#14a376);color:#fff}
+.note{font-size:13px;color:var(--muted);background:rgba(255,255,255,.7);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.my-item{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.85);border-radius:14px;padding:10px;margin-bottom:8px;box-shadow:0 2px 8px rgba(23,37,31,.06)}
+.my-item .mi-ph{width:52px;height:52px;border-radius:10px;flex-shrink:0;background:linear-gradient(135deg,#d7efe2,#eef3da);display:grid;place-items:center;font-size:22px;overflow:hidden}
+.my-item .mi-ph img{width:100%;height:100%;object-fit:cover}
+.del{margin-left:auto;border:0;background:rgba(220,38,38,.1);color:#dc2626;border-radius:10px;padding:7px 11px;font-size:12px;font-weight:700}
+#modal{position:fixed;inset:0;z-index:90;display:none;background:rgba(10,25,18,.5);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#modal.show{display:block;animation:pop .2s ease}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:88vh;overflow-y:auto;background:rgba(255,255,255,.96);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-radius:24px 24px 0 0;padding:14px 16px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px rgba(0,0,0,.3)}
+.gal-main{aspect-ratio:4/3;border-radius:18px;overflow:hidden;background:linear-gradient(135deg,#d7efe2,#eef3da);display:grid;place-items:center;font-size:56px;margin-bottom:8px}
+.gal-main img{width:100%;height:100%;object-fit:cover}
+.gal-thumbs{display:flex;gap:7px;overflow-x:auto;margin-bottom:10px}
+.gal-thumbs .th{width:58px;height:58px;border-radius:12px;overflow:hidden;flex-shrink:0;border:2px solid transparent;opacity:.65;transition:all .2s}
+.gal-thumbs .th.on{border-color:#0f9d76;opacity:1}
+.gal-thumbs .th img{width:100%;height:100%;object-fit:cover}
+.sheet h2{font-size:20px;margin-bottom:6px}
+.price-line{font-size:16px;font-weight:700;margin-bottom:8px}
+.sheet .desc{font-size:14px;line-height:1.5;color:#33443c;margin-bottom:10px;white-space:pre-wrap}
+.act-row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.btn2{flex:1;min-width:130px;border:0;border-radius:14px;padding:13px;font-weight:700;font-size:14px;text-decoration:none;text-align:center}
+.btn-2gis{background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff;box-shadow:0 6px 16px rgba(37,99,235,.35)}
+.btn-call{background:linear-gradient(135deg,#0b6e4f,#14a376);color:#fff;box-shadow:0 6px 16px rgba(15,157,118,.35)}
+.btn-osm{background:rgba(11,110,79,.1);color:#0b6e4f}
+.bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:70;display:flex;background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:1px solid rgba(255,255,255,.65);box-shadow:0 -6px 24px rgba(23,37,31,.12);padding:9px 6px calc(9px + env(safe-area-inset-bottom))}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;font-size:11px;color:var(--muted);font-weight:600;transition:color .2s}
+.nav-btn.active{color:#0b6e4f;font-weight:700}
+.nav-btn .ic{font-size:21px;height:26px;display:grid;place-items:center}
+.nav-btn.plus .ic{width:46px;height:33px;background:linear-gradient(135deg,#f59e0b,#f97316);color:#fff;border-radius:15px;box-shadow:0 5px 14px rgba(249,115,22,.45);font-size:19px;margin-top:-8px}
+.nav-btn.plus{color:#c2410c}
+.toast{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:95;background:rgba(23,37,31,.92);color:#fff;border-radius:14px;padding:11px 18px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:86vw;text-align:center}
+.toast.show{opacity:1}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.cap-q{background:#f0f7f3;border:1px solid #d8e6df;border-radius:10px;padding:9px 10px;font-weight:700;min-width:64px;text-align:center}
+.pmodal{position:fixed;inset:0;background:rgba(10,30,22,.55);z-index:60;display:flex;align-items:center;justify-content:center;padding:20px}
+.pmodal-box{background:#fff;border-radius:20px;padding:20px;max-width:540px;width:100%;max-height:80vh;overflow:auto;font-size:14px;line-height:1.55;color:#2a382f}
+.pmodal-box h3{margin:0 0 10px}.pmodal-box p{margin:0 0 8px}
+.tel-line{display:flex;gap:8px;align-items:center;font-weight:700;font-size:15px;margin:8px 0;flex-wrap:wrap}
+.btn-wa{background:linear-gradient(135deg,#25d366,#1ebe5a);color:#fff}
+.btn-tel{background:linear-gradient(135deg,#0b3d2e,#0f9d76);color:#fff;box-shadow:0 6px 16px rgba(11,61,46,.25);border:0}
+
+/* Рамка карты и полоса-надпись над ней */
+.strip-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 14px 6px}
+.strip-head .strip-title{font-size:17px;text-shadow:none}
+.strip-head .strip-sub{font-size:12px;text-shadow:none;opacity:.85}
+.map-frame{margin:6px 10px 4px;border-radius:16px;overflow:hidden;border:2px solid rgba(255,255,255,.55);box-shadow:0 8px 20px rgba(0,0,0,.22)}
+/* Всплывающая информация о вещи на карте */
+.leaflet-popup-content-wrapper{border-radius:16px;box-shadow:0 10px 26px rgba(0,0,0,.25)}
+.leaflet-popup-content{margin:12px 14px}
+.pp{min-width:180px}
+.pp-ph{height:92px;border-radius:10px;overflow:hidden;background:linear-gradient(135deg,#d7efe2,#eef3da);display:grid;place-items:center;font-size:34px;margin-bottom:6px}
+.pp-ph img{width:100%;height:100%;object-fit:cover}
+.pp-t{font-weight:700;font-size:14px;color:#17251f;margin-bottom:4px}
+.pp-b{margin-bottom:4px}
+.pp-meta{font-size:12px;color:#66756d;margin-bottom:8px}
+.pp-go{width:100%;border:0;border-radius:10px;padding:8px 10px;background:linear-gradient(135deg,#0b3d2e,#0f9d76);color:#fff;font-weight:700;font-size:13px;cursor:pointer}
+/* Чат */
+.chat-fab{position:fixed;right:14px;bottom:78px;width:52px;height:52px;border-radius:50%;border:0;background:linear-gradient(135deg,#0b3d2e,#0f9d76);color:#fff;font-size:22px;box-shadow:0 8px 20px rgba(11,61,46,.35);z-index:70;display:grid;place-items:center;cursor:pointer}
+.chat-dot{position:absolute;top:5px;right:7px;width:11px;height:11px;border-radius:50%;background:#fbbf24;border:2px solid #fff}
+.chat-panel{position:fixed;left:10px;right:10px;bottom:74px;max-height:62vh;background:#fff;border-radius:18px;box-shadow:0 16px 40px rgba(0,0,0,.3);z-index:70;display:flex;flex-direction:column;overflow:hidden}
+.chat-head{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:linear-gradient(135deg,#0b3d2e,#0f9d76);color:#fff;flex:none}
+.chat-head button{border:0;background:rgba(255,255,255,.2);color:#fff;border-radius:50%;width:28px;height:28px;cursor:pointer}
+.chat-msgs{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:6px;background:#f4f8f5;min-height:120px}
+.cm{max-width:78%;background:#fff;border-radius:12px;padding:7px 10px;align-self:flex-start;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.cm.mine{align-self:flex-end;background:#dcf5e7}
+.cm-u{font-size:11px;color:#0b6e4f;font-weight:700;margin-bottom:2px;display:flex;gap:6px;align-items:center}
+.cm-t{font-size:13px;color:#17251f;word-break:break-word}
+.cm-del{border:0;background:transparent;color:#c0392b;cursor:pointer;font-size:11px;padding:0}
+.chat-form{display:flex;gap:8px;padding:8px;border-top:1px solid #e3ece7;flex:none}
+.chat-form input{flex:1;min-width:0;border:1px solid #dfe7e3;border-radius:99px;padding:9px 14px;font-size:14px;outline:none}
+.chat-form button{border:0;width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#0b3d2e,#0f9d76);color:#fff;font-size:16px;flex:none;cursor:pointer}
+/* Админ-панель и восстановление пароля */
+.admin-h{color:#b45309;font-size:17px;margin:16px 0 8px}
+.admin-tag{background:#fef3c7;color:#b45309;border-radius:99px;padding:2px 8px;font-size:11px;font-weight:700}
+.link-like{border:0;background:none;color:#0b6e4f;font-size:13px;font-weight:700;padding:0;cursor:pointer;text-decoration:underline}
+.reset-box{margin-top:10px}
+.frm input[type=checkbox]{width:auto!important;height:18px;padding:0!important;border:0!important;background:none!important;accent-color:#0f9d76;flex:none;margin-top:2px}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="hdr-row">
+    <div class="brand"><span>🎁</span> Отдам даром</div>
+    <div class="hdr-right">
+      <span class="glass-chip" id="mode-badge">автономно</span>
+      <button class="glass-btn" id="btn-user">Войти</button>
+    </div>
+  </div>
+  <div class="strip-head">
+    <div class="strip-head-txt">
+      <div class="strip-title">🗺 Найти халяву рядом</div>
+      <div class="strip-sub">Вещи рядом: даром, обменом — забирай в соседнем доме</div>
+    </div>
+    <button class="strip-btn" id="stripGo">Открыть карту →</button>
+  </div>
+  <div class="map-frame"><div class="map-strip" id="mapStrip"><div id="stripMap"></div></div></div>
+</header>
+
+<main>
+  <section id="tab-feed" class="panel show">
+    <div class="searchbar"><input id="q" placeholder="Поиск: диван, коляска, книги…"></div>
+    <div class="chips" id="chips"></div>
+    <div class="mode-tabs" id="modeTabs">
+      <button data-m="all" class="on">Все</button><button data-m="free">Даром</button><button data-m="swap">Обмен</button>
+    </div>
+    <div class="feed" id="feed"></div>
+    <div class="empty" id="feedEmpty" hidden>Пока ничего не нашлось. Добавьте первую вещь через «+»!</div>
+  </section>
+
+  <section id="tab-map" class="panel map-panel">
+    <div id="bigmap"></div>
+    <div class="map-legend">
+      <span class="dot" style="background:#16a34a"></span>Даром<br>
+      <span class="dot" style="background:#2563eb"></span>Обмен<br>
+      <span class="dot" style="background:#d97706"></span>Даром или обмен
+    </div>
+    <div class="map-btns"><button class="map-btn" id="btnNear">📍 Рядом со мной</button></div>
+  </section>
+
+  <section id="tab-add" class="panel">
+    <form class="frm" id="addForm" onsubmit="return false">
+      <div><label>Что отдаёте?</label><input id="f-title" placeholder="Например: детский велосипед" required></div>
+      <div><label>Описание</label><textarea id="f-desc" rows="3" placeholder="Состояние, когда можно забрать…"></textarea></div>
+      <div><label>Категория</label><select id="f-cat"><option>Мебель</option><option>Техника</option><option>Одежда</option><option>Детям</option><option>Книги</option><option>Растения</option><option>Спорт</option><option>Другое</option></select></div>
+      <div><label>Как отдаёте?</label>
+        <div class="seg" id="f-mode">
+          <button type="button" data-v="free" class="on">Даром</button><button type="button" data-v="both">Даром или обмен</button><button type="button" data-v="swap">Обмен</button>
+        </div>
+      </div>
+      <div><label>Фотографии (до 6)</label>
+        <div class="photo-grid" id="photoGrid">
+          <label class="add-photo" for="f-photos">＋<input id="f-photos" type="file" accept="image/*" multiple hidden></label>
+        </div>
+      </div>
+      <div><label>Где забрать?</label>
+        <div id="minimap"></div>
+        <div class="mini-row">
+          <button type="button" class="glass-btn" id="btnLocMini" style="background:rgba(11,110,79,.1);color:#0b6e4f;border-color:rgba(11,110,79,.2)">📍 Моё местоположение</button>
+          <span class="mini-hint" id="miniHint">Тапните по карте, чтобы поставить метку</span>
+        </div>
+      </div>
+      <div><label>Ваш город</label><input id="f-city" value="Челябинск"></div>
+      <div><label>Район</label><input id="f-district" placeholder="Калининский, Центральный…"></div>
+      <div><label>Адрес (улица, дом)</label><div style="position:relative"><input id="f-addr" placeholder="ул. Ленина, 21 — дверь с кодом" autocomplete="off"><div class="addr-sug" id="addrSug" hidden></div></div></div>
+      <div><label>Контакт (телефон или telegram)</label><input id="f-contact" placeholder="+7 … или telegram" maxlength="32"></div>
+      <button type="button" class="btn-pub" id="btnPublish">Опубликовать вещь</button>
+      <div class="note" id="addNote" hidden></div>
+    </form>
+  </section>
+
+  <section id="tab-fav" class="panel">
+    <div class="feed" id="favFeed"></div>
+    <div class="empty" id="favEmpty" hidden>В избранном пусто. Нажимайте ♡ на карточках!</div>
+  </section>
+
+  <section id="tab-profile" class="panel">
+    <div id="authBox">
+      <div class="tabs-auth">
+        <button type="button" id="tabLogin" class="on">Вход</button><button type="button" id="tabReg">Регистрация</button>
+      </div>
+      <form class="frm" id="regForm" hidden onsubmit="return false">
+        <div><label>Имя</label><input id="r-name" placeholder="Как к вам обращаться"></div>
+        <div><label>Почта</label><input id="r-email" type="email" placeholder="you@mail.ru" required autocomplete="email"></div>
+        <div><label>Пароль</label><input id="r-pass" type="password" placeholder="не короче 4 символов" required></div>
+        <div><label>Город</label><input id="r-city" value="Челябинск"></div>
+        <div><label>Контакт</label><input id="r-contact" placeholder="телефон или telegram"></div><div><label>Телефон (зашифруем)</label><input id="r-phone" type="tel" placeholder="+7 9XX XXX-XX-XX" inputmode="tel" maxlength="16"></div><div><label>Проверка</label><div style="display:flex;gap:8px;align-items:center"><span id="capQ" class="cap-q">…</span><button type="button" id="capRef" class="glass-btn" style="color:#0b3d2e;border-color:#c8d8d0;flex:none">↻</button><input id="r-captcha" placeholder="ответ" inputmode="numeric" style="flex:1;min-width:0"></div></div><label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;color:#66756d;margin:2px 0 0"><input type="checkbox" id="r-privacy" style="margin-top:2px;flex:none"><span>Соглашаюсь с <a href="#" id="privacyLink">политикой конфиденциальности</a> и обработкой данных</span></label>
+        <button type="button" class="btn-pub" id="btnReg">Зарегистрироваться</button>
+      </form>
+      <form class="frm" id="loginForm" onsubmit="return false">
+        <div><label>Почта</label><input id="l-email" type="email" required autocomplete="email"></div>
+        <div><label>Пароль</label><input id="l-pass" type="password" required></div>
+        <button type="button" class="btn-pub" id="btnLogin">Войти</button>
+      </form>
+      <div class="note" id="authNote" hidden></div>
+      <div class="reset-box">
+        <button type="button" class="link-like" id="btnForgot">Забыли пароль? Выслать код на почту</button>
+        <div id="resetBox" hidden>
+          <div><label>Ваша почта</label><input id="rs-email" type="email" required autocomplete="email"></div>
+          <button type="button" class="btn2 btn-osm" id="btnResetReq" style="width:100%">Выслать код</button>
+          <div id="resetStep2" hidden>
+            <div><label>Код из письма</label><input id="rs-code" inputmode="numeric" placeholder="6 цифр" required></div>
+            <div><label>Новый пароль</label><input id="rs-pass" type="password" placeholder="от 4 символов" required></div>
+            <button type="button" class="btn2 btn-osm" id="btnResetOk" style="width:100%">Сменить пароль</button>
+          </div>
+          <div class="note" id="rsNote" hidden></div>
+        </div>
+      </div>
+    </div>
+    <div id="profileBox" hidden>
+      <div class="note" id="profileInfo"></div>
+      <h3 style="margin:6px 0 10px;font-size:17px">Мои объявления</h3>
+      <div id="myItems"></div>
+      <h3 style="margin:14px 0 8px;font-size:15px">Смена пароля</h3>
+      <form class="frm" id="passForm" onsubmit="return false">
+        <div><label>Текущий пароль</label><input id="p-cur" type="password" required></div>
+        <div><label>Новый пароль</label><input id="p-new" type="password" placeholder="от 4 символов" required></div>
+        <button type="button" class="btn2 btn-osm" id="btnPass" style="width:100%">Сохранить новый пароль</button>
+      </form>
+      <div id="adminBox" hidden></div>
+      <button type="button" class="btn-pub" id="btnLogout" style="background:linear-gradient(135deg,#b91c1c,#ef4444);box-shadow:0 8px 20px rgba(185,28,28,.35)">Выйти</button>
+    </div>
+  </section>
+</main>
+
+<div class="chat-fab" id="chatFab">💬<span class="chat-dot" id="chatDot" hidden></span></div>
+<div class="chat-panel" id="chatPanel" hidden>
+  <div class="chat-head"><b>Общий чат</b><button type="button" id="chatClose">✕</button></div>
+  <div class="chat-msgs" id="chatMsgs"></div>
+  <div class="chat-form">
+    <input id="chatInput" placeholder="Сообщение…" maxlength="500">
+    <button type="button" id="chatSend">➤</button>
+  </div>
+</div>
+
+<nav class="bottom-nav">
+  <button type="button" class="nav-btn active" data-t="feed"><span class="ic">🏠</span>Лента</button>
+  <button type="button" class="nav-btn" data-t="map"><span class="ic">🗺</span>Карта</button>
+  <button type="button" class="nav-btn plus" data-t="add"><span class="ic">＋</span>Добавить</button>
+  <button type="button" class="nav-btn" data-t="fav"><span class="ic">♡</span>Избранное</button>
+  <button type="button" class="nav-btn" data-t="profile"><span class="ic">👤</span>Профиль</button>
+</nav>
+
+<div id="modal"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+const CATS=['Все','Мебель','Техника','Одежда','Детям','Книги','Растения','Спорт','Другое'];
+const MODES={free:{label:'Даром',color:'#16a34a',cls:'b-free',price:'Цена: даром'},swap:{label:'Обмен',color:'#2563eb',cls:'b-swap',price:'Цена: обмен'},both:{label:'Даром или обмен',color:'#d97706',cls:'b-both',price:'Цена: даром или обмен'}};
+const ICONS={free:'🎁',swap:'🔁',both:'🤝'};
+const CENTER=[61.400,55.160];
+let S={online:false,user:null,token:localStorage.getItem('odarom_token')||'',items:[],photos:[],minimap:null,bigMap:null,myLoc:null,addMode:'free',_mkLat:null,_mkLng:null};
+let fav=new Set(JSON.parse(localStorage.getItem('odarom_fav')||'[]'));
+const saveFav=()=>localStorage.setItem('odarom_fav',JSON.stringify([...fav]));
+
+const DEMO=[
+ {id:'d1',title:'Диван-книжка, состояние хорошее',desc:'Отдаём после переезда. Самовывоз, живём на 2 этаже — поможем спустить.',category:'Мебель',mode:'free',lat:55.1605,lng:61.4026,user:'Анна',city:'Челябинск',photos:[],contact:'показывается после входа'},
+ {id:'d2',title:'Детский велосипед 3–5 лет',desc:'Чуть подкрашен, катается отлично. Отдам даром или обменяю на книжки.',category:'Детям',mode:'both',lat:55.1520,lng:61.3900,user:'Максим',city:'Челябинск',photos:[],contact:'показывается после входа'},
+ {id:'d3',title:'Горнолыжный комплект 44–46',desc:'Куртка и штаны, зеркальное состояние. Меняю на электросамокат.',category:'Спорт',mode:'swap',lat:55.1330,lng:61.4460,user:'Ольга',city:'Челябинск',photos:[],contact:'показывается после входа'},
+ {id:'d4',title:'Комнатная пальма, взрослая',desc:'Разрослась, некуда девать. Горшок в подарок.',category:'Растения',mode:'free',lat:55.1745,lng:61.3290,user:'Ирина',city:'Челябинск',photos:[],contact:'показывается после входа'},
+ {id:'d5',title:'Миксер и посуда для выпечки',desc:'Почти новая, пеку реже. Забирайте вместе, разбирать жалко.',category:'Техника',mode:'free',lat:55.1450,lng:61.4180,user:'Павел',city:'Челябинск',photos:[],contact:'показывается после входа'}
+];
+const EMOJI={'Мебель':'🛋','Техника':'🔌','Одежда':'👕','Детям':'🧸','Книги':'📚','Растения':'🪴','Спорт':'🏋','Другое':'📦'};
+
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),2600);}
+function distKm(a,b){const R=6371,d=Math.PI/180;const dl=(b.lat-a.lat)*d,dn=(b.lng-a.lng)*d;const h=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a.lat*d)*Math.cos(b.lat*d)*Math.sin(dn/2)*Math.sin(dn/2);return 2*R*Math.asin(Math.sqrt(h));}
+function fmtDist(km){return km<1?Math.round(km*1000)+' м от вас':(km<10?km.toFixed(1):Math.round(km))+' км от вас';}
+function esc(s){const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML;}
+
+/* ---------- Демо-режим ---------- */
+function demoUsers(){try{return JSON.parse(localStorage.getItem('odarom_demo_users')||'[]');}catch(e){return [];}}
+function demoSession(){try{return JSON.parse(localStorage.getItem('odarom_demo_session')||'null');}catch(e){return null;}}
+function loadDemo(){S.items=DEMO.slice();(function(){var M=[['Диван','Курчатовский','ул. Кожзаводская, 7'],['велосипед','Центральный','пр. Ленина, 21'],['Горнолыжный','Ленинский','ул. Чичерина, 3'],['пальма','Тракторозаводский','ул. Героев Танкограда, 52'],['Миксер','Калининский','ул. Молодогвардейцев, 30']];S.items.forEach(function(i){M.forEach(function(m){if((i.title||'').indexOf(m[0])>-1){i.district=m[1];i.addr=m[2];}});});})();const s=demoSession();if(s){const u=demoUsers().find(u=>u.id===s);if(u)S.user={id:u.id,name:u.name,city:u.city,contact:u.contact};}}
+function demoRegister(n,e,p,c,ct){const users=demoUsers();if(users.some(u=>u.email===e))throw new Error('Эта почта уже зарегистрирована');const u={id:'u'+Date.now(),name:n,email:e,pass:p,city:c,contact:ct};users.push(u);localStorage.setItem('odarom_demo_users',JSON.stringify(users));localStorage.setItem('odarom_demo_session',JSON.stringify(u.id));S.user={id:u.id,name:n,city:c,contact:ct};}
+function demoLogin(e,p){const u=demoUsers().find(u=>u.email===e);if(!u||u.pass!==p)throw new Error('Неверная почта или пароль');localStorage.setItem('odarom_demo_session',JSON.stringify(u.id));S.user={id:u.id,name:u.name,city:u.city,contact:u.contact};}
+function demoLogout(){localStorage.removeItem('odarom_demo_session');S.user=null;}
+
+/* ---------- Запуск ---------- */
+async function boot(){
+  if(location.protocol==='file:'){S.online=false;}
+  else{
+    try{const c=new AbortController();const t=setTimeout(()=>c.abort(),1500);
+      const r=await fetch('api/health',{signal:c.signal});clearTimeout(t);
+      const j=await r.json();S.online=!!j.ok;}
+    catch(e){S.online=false;}
+  }
+  if(S.online&&S.token){
+    try{const r=await fetch('api/me',{headers:{Authorization:'Bearer '+S.token}});
+      if(r.ok){S.user=await r.json();}else{S.token='';localStorage.removeItem('odarom_token');}}
+    catch(e){}
+  }
+  if(S.online){
+    try{const r=await fetch('api/items');if(r.ok){S.items=await r.json();}else{S.online=false;loadDemo();}}
+    catch(e){S.online=false;loadDemo();}
+  }else{loadDemo();}
+  updateAuthUI();renderProfileInfo();loadAdmin();renderAll();loadStripMap();setTimeout(()=>{if(typeof chatFetch==='function')chatFetch(true);},0);
+}
+function updateAuthUI(){
+  const b=$('#mode-badge');
+  b.textContent=S.online?'онлайн':'автономно';
+  b.style.background=S.online?'rgba(34,197,94,.4)':'rgba(255,255,255,.16)';
+  $('#btn-user').textContent=S.user?('👤 '+S.user.name):'Войти';
+  $('#authBox').hidden=!!S.user;
+  $('#profileBox').hidden=!S.user;
+}
+
+/* ---------- Навигация ---------- */
+function go(t){
+  if(t==='add'&&!S.user){
+    t='profile';
+    if(S.authTab!=='login')$('#tabLogin').onclick();
+    showNote('#authNote','Сначала войдите или зарегистрируйтесь — так видно, кто отдаёт вещь');
+    setTimeout(()=>{const n=$('#authNote');if(n.textContent.indexOf('Сначала войдите')===0){n.hidden=true;n.textContent='';}},4000);
+  }
+  $$('.panel').forEach(p=>p.classList.remove('show'));
+  $('#tab-'+t).classList.add('show');
+  $$('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.t===t));
+  if(t==='map')setTimeout(initBigMap,60);
+  if(t==='add')setTimeout(initMiniMap,60);
+  if(t==='profile'){renderProfileInfo();loadAdmin();}
+}
+$$('.nav-btn').forEach(b=>b.onclick=()=>go(b.dataset.t));
+$('#stripGo').onclick=()=>go('map');
+$('#btn-user').onclick=()=>{go('profile');if(!S.user&&S.authTab!=='login')$('#tabLogin').onclick();};
+
+/* ---------- Карточки ---------- */
+function filteredItems(list){
+  const q=$('#q').value.trim().toLowerCase();
+  const onChip=$('#chips .chip.on');
+  const cat=onChip?onChip.dataset.c:'Все';
+  const m=$('#modeTabs .on')?$('#modeTabs .on').dataset.m:'all';
+  return list.filter(it=>{
+    if(cat!=='Все'&&it.category!==cat)return false;
+    if(m==='free'&&!(it.mode==='free'||it.mode==='both'))return false;
+    if(m==='swap'&&!(it.mode==='swap'||it.mode==='both'))return false;
+    if(q&&!(it.title+' '+(it.desc||'')).toLowerCase().includes(q))return false;
+    return true;
+  }).sort((a,b)=>{
+    if(S.myLoc&&a.lat&&b.lat)return distKm(S.myLoc,a)-distKm(S.myLoc,b);
+    return (b.created||0)-(a.created||0);
+  });
+}
+function cardHTML(it){
+  const m=MODES[it.mode]||MODES.free;
+  const p0=(it.photos&&it.photos[0])?it.photos[0]:'';
+  const ph=p0?('<img src="'+(p0.startsWith('data:')||p0.startsWith('/')?p0:'photo/'+p0)+'" alt="">'):(EMOJI[it.category]||'📦');
+  let meta=it.city||'';if(it.district)meta+=(meta?' · ':'')+it.district;if(it.addr)meta+=(meta?' · ':'')+it.addr;
+  if(S.myLoc&&it.lat){meta=fmtDist(distKm(S.myLoc,it))+' · '+meta;}
+  return '<div class="card" data-id="'+it.id+'">'
+   +'<div class="ph"><span class="badge '+m.cls+'">'+ICONS[it.mode]+' '+m.label+'</span>'
+   +'<button type="button" class="fav-btn" data-fav="'+it.id+'">'+(fav.has(String(it.id))?'❤️':'♡')+'</button>'+ph+'</div>'
+   +'<div class="card-body"><div class="card-title">'+esc(it.title)+'</div>'
+   +'<div class="card-price price-'+it.mode+'">'+m.price+'</div>'
+   +'<div class="card-meta">'+esc(meta)+'</div></div></div>';
+}
+function renderFeed(elId,list,emptyId){
+  const box=$(elId),items=filteredItems(list);
+  box.innerHTML=items.map(cardHTML).join('');
+  const emp=$(emptyId);emp.hidden=items.length>0;
+}
+function renderAll(){renderFeed('#feed',S.items,'#feedEmpty');renderFeed('#favFeed',S.items.filter(i=>fav.has(String(i.id))),'#favEmpty');if(S.user)renderMyItems();refreshMarkers();loadStripMap();}
+$('#q').oninput=renderAll;
+$('#modeTabs').onclick=e=>{if(e.target.tagName!=='BUTTON')return;$$('#modeTabs button').forEach(b=>b.classList.remove('on'));e.target.classList.add('on');renderAll();};
+(function(){const box=$('#chips');CATS.forEach(c=>{const b=document.createElement('button');b.type='button';b.className=c==='Все'?'chip on':'chip';b.dataset.c=c;b.textContent=c;b.onclick=()=>{$$('#chips .chip').forEach(x=>x.classList.remove('on'));b.classList.add('on');renderAll();};box.appendChild(b);});})();
+$('#feed').onclick=e=>handleCardClick(e);
+$('#favFeed').onclick=e=>handleCardClick(e);
+function handleCardClick(e){
+  const f=e.target.closest('[data-fav]');
+  if(f){const id=f.dataset.fav;if(fav.has(id))fav.delete(id);else fav.add(id);saveFav();renderAll();return;}
+  const c=e.target.closest('.card');if(c)openItem(c.dataset.id);
+}
+
+/* ---------- Модалка объявления ---------- */
+function openItem(id){
+  const it=S.items.find(i=>String(i.id)===String(id));if(!it)return;
+  const m=MODES[it.mode]||MODES.free;
+  const phs=(it.photos||[]).map(p=>p.startsWith('data:')||p.startsWith('/')?p:'photo/'+p);
+  let gal=phs.length
+    ?'<div class="gal-main"><img id="galMain" src="'+phs[0]+'" alt=""></div><div class="gal-thumbs">'+phs.map((p,i)=>'<div class="th'+(i===0?' on':'')+'" data-i="'+i+'"><img src="'+p+'" alt=""></div>').join('')+'</div>'
+    :'<div class="gal-main">'+(EMOJI[it.category]||'📦')+'</div>';
+  let dist='';if(S.myLoc&&it.lat)dist='<div class="card-meta" style="margin-bottom:8px">📍 '+fmtDist(distKm(S.myLoc,it))+'</div>';
+  let own=S.user&&(String(it.user_id)===String(S.user.id)||it.user===S.user.name);
+  let contact='<div class="note">Контакты видны зарегистрированным. Войдите в профиле — и напишите автору.</div>';
+  if(S.user)contact='<div class="price-line">Контакт: '+esc(it.contact||'не указан')+'</div>'+(own?'':'<button type="button" class="btn2 btn-tel" data-id="'+it.id+'">📞 Показать телефон</button>');
+  let del='';
+  if(S.user&&(String(it.user_id)===String(S.user.id)||it.user===S.user.name||(S.user.is_admin&&S.online)))del='<button type="button" class="btn2 btn-osm" id="btnDel" style="color:#dc2626">🗑 Удалить</button>';
+  $('#sheet').innerHTML='<div style="text-align:right"><button type="button" id="mClose" style="border:0;background:rgba(23,37,31,.08);border-radius:50%;width:34px;height:34px;font-size:16px">✕</button></div>'+gal
+    +'<h2>'+esc(it.title)+'</h2><div class="price-line price-'+it.mode+'">'+m.price+' · <span class="badge '+m.cls+'" style="position:static">'+m.label+'</span></div>'+dist
+    +'<div class="desc">'+esc(it.desc||'')+'</div>'+contact
+    +'<div class="card-meta">📍 '+esc([it.district,it.addr].filter(Boolean).join(' · ')||it.city||'')+'</div>'+"<div class='act-row'>"+'<a class="btn2 btn-2gis" target="_blank" rel="noopener" href="https://2gis.ru/?m='+(it.lng||61.4)+'%2C'+(it.lat||55.16)+'%2C16">Открыть в 2ГИС</a>'
+    +'<a class="btn2 btn-osm" target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat='+(it.lat||55.16)+'&mlon='+(it.lng||61.4)+'#map=16/'+(it.lat||55.16)+'/'+(it.lng||61.4)+'">OSMap</a>'
+    +(del||'')+'</div>';
+  $('#modal').classList.add('show');
+  $('#mClose').onclick=closeModal;
+  $('#sheet').querySelectorAll('.th').forEach(t=>t.onclick=()=>{$('#galMain').src=phs[+t.dataset.i];$('#sheet').querySelectorAll('.th').forEach(x=>x.classList.remove('on'));t.classList.add('on');});
+  const bd=$('#btnDel');if(bd)bd.onclick=()=>delItem(it.id);
+}
+function closeModal(){$('#modal').classList.remove('show');}
+$('#modal').onclick=e=>{if(e.target.id==='modal')closeModal();};
+async function delItem(id){
+  if(!confirm('Удалить объявление?'))return;
+  if(S.online){try{await fetch('api/items/'+id,{method:'DELETE',headers:{Authorization:'Bearer '+S.token}});}catch(e){}}
+  S.items=S.items.filter(i=>String(i.id)!==String(id));
+  closeModal();renderAll();toast('Объявление удалено');
+}
+
+/* ---------- Карты (Leaflet + бесплатные тайлы, без ключей) ---------- */
+const TILES='https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const TILES_FB='https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png';
+const ATTR='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
+function mkTiles(withAttr){return L.tileLayer(TILES,{attribution:withAttr?ATTR:'',maxZoom:19});}
+function addFallback(map){let done=0;map.on('tileerror',()=>{if(done)return;done=1;try{map.eachLayer(l=>{if(!l._fb)map.removeLayer(l);});const fb=L.tileLayer(TILES_FB,{attribution:ATTR,maxZoom:19});fb._fb=1;fb.addTo(map);}catch(e){}});}
+function pinIcon(mode){const el=document.createElement('div');el.className='pin '+(mode||'free');el.innerHTML='<span>'+(ICONS[mode]||'🎁')+'</span>';return L.divIcon({className:'',html:el,iconSize:[34,34],iconAnchor:[17,34]});}
+function mapFallback(box){box.innerHTML='<div class="empty" style="padding:60px 16px">Карта загрузится при подключении к интернету.<br>А пока вещи можно найти через 2ГИС по кнопке на карточке.</div>';}
+function initBigMap(){
+  const box=$('#bigmap');
+  if(!window.L){if(!box._f){mapFallback(box);box._f=1;}return;}
+  if(!S.bigMap){
+    S.bigMap=L.map('bigmap',{attributionControl:true}).setView([CENTER[1],CENTER[0]],11);
+    mkTiles(true).addTo(S.bigMap);addFallback(S.bigMap);
+  }
+  refreshMarkers();
+}
+function popupHTML(it){
+  const m=MODES[it.mode]||MODES.free;
+  const p0=(it.photos&&it.photos[0])?it.photos[0]:'';
+  const ph=p0?'<img src="'+(p0.startsWith('data:')||p0.startsWith('/')?p0:'photo/'+p0)+'" alt="">':(EMOJI[it.category]||'📦');
+  const meta=[it.district,it.addr].filter(Boolean).join(' · ')||it.city||'';
+  return '<div class="pp"><div class="pp-ph">'+ph+'</div><div class="pp-t">'+esc(it.title)+'</div>'
+   +'<div class="pp-b"><span class="badge '+m.cls+'">'+ICONS[it.mode]+' '+m.label+'</span></div>'
+   +'<div class="pp-meta">📍 '+esc(meta)+'</div>'
+   +'<button type="button" class="pp-go" data-open="'+it.id+'">Подробнее →</button></div>';
+}
+document.addEventListener('click',e=>{const g=e.target.closest('.pp-go');if(g)openItem(g.dataset.open);});
+function refreshMarkers(){
+  if(!S.bigMap||!window.L)return;
+  if(S.bigMap._mkLayer){S.bigMap._mkLayer.clearLayers();}
+  else{S.bigMap._mkLayer=L.layerGroup().addTo(S.bigMap);}
+  S.items.filter(i=>i.lat).forEach(it=>{
+    L.marker([it.lat,it.lng],{icon:pinIcon(it.mode)}).addTo(S.bigMap._mkLayer).bindPopup(popupHTML(it),{maxWidth:260});
+  });
+}
+$('#btnNear').onclick=()=>{
+  if(!navigator.geolocation){toast('Геолокация недоступна — откройте приложение с сервера');return;}
+  navigator.geolocation.getCurrentPosition(p=>{
+    S.myLoc={lat:p.coords.latitude,lng:p.coords.longitude};
+    if(S.bigMap)S.bigMap.flyTo([S.myLoc.lat,S.myLoc.lng],13,{duration:.9});
+    renderAll();toast('Показываю вещи рядом с вами');
+  },()=>toast('Не удалось определить местоположение'),{enableHighAccuracy:true,timeout:8000});
+};
+function initMiniMap(){
+  const box=$('#minimap');
+  if(!window.L){if(!box._f){box.innerHTML='<div class="empty" style="padding:50px 12px">Метка на карте появится при подключении к интернету. Пока координаты можно не указывать.</div>';box._f=1;}return;}
+  if(S.minimap)return;
+  S.minimap=L.map('minimap',{attributionControl:false}).setView([CENTER[1],CENTER[0]],11);
+  mkTiles(false).addTo(S.minimap);addFallback(S.minimap);
+  S.minimap.on('click',e=>setMarker(e.latlng.lat,e.latlng.lng));
+}
+function setMarker(lat,lng){
+  if(S.minimap){
+    if(S.minimap._mk){try{S.minimap._mk.remove();}catch(e){}}
+    S.minimap._mk=L.marker([lat,lng],{icon:pinIcon('free'),draggable:true}).addTo(S.minimap);
+    S.minimap._mk.on('dragend',()=>{const p=S.minimap._mk.getLatLng();S._mkLat=p.lat;S._mkLng=p.lng;$('#miniHint').textContent='Метка: '+p.lat.toFixed(4)+', '+p.lng.toFixed(4);});
+  }
+  S._mkLat=lat;S._mkLng=lng;$('#miniHint').textContent='Метка: '+lat.toFixed(4)+', '+lng.toFixed(4);
+}
+function phoneFilter(el){
+  el.addEventListener('input',()=>{
+    let d=el.value.replace(/\D/g,'');
+    if(d.startsWith('8'))d='7'+d.slice(1);
+    if(d.length>11)d=d.slice(0,11);
+    if(!d){el.value='';return;}
+    el.value='+7'+(d.length>1?' '+d.slice(1,4):'')+(d.length>4?' '+d.slice(4,7):'')+(d.length>7?'-'+d.slice(7,9):'')+(d.length>9?'-'+d.slice(9,11):'');
+  });
+}
+function contactFilter(el){
+  el.addEventListener('input',()=>{
+    const v=el.value;
+    if(/[^\d+\s\-()]/.test(v))return; /* есть буквы — это telegram, не трогаем */
+    let d=v.replace(/\D/g,'');
+    if(d.startsWith('8'))d='7'+d.slice(1);
+    if(d.length>11)d=d.slice(0,11);
+    el.value=d?'+7'+(d.length>1?' '+d.slice(1,4):'')+(d.length>4?' '+d.slice(4,7):'')+(d.length>7?'-'+d.slice(7,9):'')+(d.length>9?'-'+d.slice(9,11):''):'';
+  });
+}
+phoneFilter($('#r-phone'));contactFilter($('#f-contact'));
+
+$('#btnLocMini').onclick=()=>{
+  if(!navigator.geolocation){toast('Геолокация недоступна с этого адреса');return;}
+  navigator.geolocation.getCurrentPosition(p=>{setMarker(p.coords.latitude,p.coords.longitude);if(S.minimap)S.minimap.flyTo([p.coords.latitude,p.coords.longitude],14,{duration:.7});},()=>toast('Не удалось определить местоположение'),{enableHighAccuracy:true,timeout:8000});
+};
+
+/* ---------- Автоподсказки адреса: OpenStreetMap Nominatim, без ключей ---------- */
+let addrT=null;
+$('#f-addr').addEventListener('input',e=>{
+  clearTimeout(addrT);
+  const q=e.target.value.trim();
+  const box=$('#addrSug');
+  if(q.length<4){box.hidden=true;return;}
+  addrT=setTimeout(async()=>{
+    if(!S.online)return;
+    try{
+      const city=$('#f-city').value.trim()||'Челябинск';
+      const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=ru&countrycodes=ru&q='+encodeURIComponent(city+', '+q));
+      const j=await r.json();
+      if(!j.length){box.hidden=true;return;}
+      box.innerHTML=j.map(x=>'<div data-lat="'+x.lat+'" data-lon="'+x.lon+'">'+x.display_name.split(',').slice(0,4).join(', ')+'</div>').join('');
+      box.hidden=false;
+      box.querySelectorAll('div').forEach(d=>d.onclick=()=>{
+        $('#f-addr').value=d.textContent;
+        box.hidden=true;
+        const lat=parseFloat(d.dataset.lat),lon=parseFloat(d.dataset.lon);
+        setMarker(lat,lon);
+        if(S.minimap)S.minimap.flyTo([lat,lon],16,{duration:.8});
+        toast('Адрес найден — метка на карте 💚');
+      });
+    }catch(e){}
+  },700);
+});
+document.addEventListener('click',e=>{if(!e.target.closest('#f-addr')&&!e.target.closest('#addrSug'))$('#addrSug').hidden=true;});
+
+/* ---------- Кусочек карты в шапке: те же бесплатные тайлы, ключ не нужен ---------- */
+function loadStripMap(){
+  const el=$('#stripMap');
+  if(!window.L){el.style.background='linear-gradient(120deg,#0d4a37,#157a5b 60%,#1b8f6a)';return;}
+  try{
+    if(!S.stripMap){
+      S.stripMap=L.map('stripMap',{attributionControl:false,dragging:false,touchZoom:false,scrollWheelZoom:false,doubleClickZoom:false,boxZoom:false,keyboard:false}).setView([CENTER[1],CENTER[0]],11);
+      mkTiles(false).addTo(S.stripMap);addFallback(S.stripMap);
+    }
+    if(S.stripMap._mkLayer){S.stripMap._mkLayer.clearLayers();}else{S.stripMap._mkLayer=L.layerGroup().addTo(S.stripMap);}
+    S.items.filter(i=>i.lat).forEach(it=>{
+      L.marker([it.lat,it.lng],{icon:pinIcon(it.mode),interactive:false}).addTo(S.stripMap._mkLayer);
+    });
+  }catch(e){el.style.background='linear-gradient(120deg,#0d4a37,#157a5b 60%,#1b8f6a)';}
+}
+
+/* ---------- Фото ---------- */
+function compress(file,max,q){return new Promise(res=>{const img=new Image();const r=new FileReader();r.onload=()=>{img.onload=()=>{let w=img.width,h=img.height;if(w>max){h=Math.round(h*max/w);w=max;}const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);res(c.toDataURL('image/jpeg',q));};img.onerror=()=>res(null);img.src=r.result;};r.readAsDataURL(file);});}
+function renderPhotos(){
+  const grid=$('#photoGrid');
+  grid.innerHTML='<label class="add-photo" for="f-photos">＋<input id="f-photos" type="file" accept="image/*" multiple hidden></label>'+
+   S.photos.map((p,i)=>'<div class="photo-cell"><img src="'+p+'"><button type="button" class="rm" data-rm="'+i+'">✕</button></div>').join('');
+  grid.querySelectorAll('.rm').forEach(b=>b.onclick=()=>{S.photos.splice(+b.dataset.rm,1);renderPhotos();});
+  const inp=$('#f-photos');
+  inp.onchange=async e=>{const files=[...e.target.files].slice(0,6-S.photos.length);for(const f of files){const d=await compress(f,1280,.82);if(d)S.photos.push(d);}e.target.value='';renderPhotos();};
+}
+renderPhotos();
+
+/* ---------- Публикация ---------- */
+$('#f-mode').onclick=e=>{if(e.target.tagName!=='BUTTON')return;$$('#f-mode button').forEach(b=>b.classList.remove('on'));e.target.classList.add('on');S.addMode=e.target.dataset.v;};
+$('#btnPublish').onclick=async()=>{
+  if(!S.user){toast('Сначала зарегистрируйтесь — это во вкладке Профиль');go('profile');return;}
+  const t=$('#f-title').value.trim();if(!t){toast('Напишите, что отдаёте');return;}
+  const item={title:t,desc:$('#f-desc').value.trim(),category:$('#f-cat').value,mode:S.addMode,city:$('#f-city').value.trim()||'Челябинск',contact:$('#f-contact').value.trim(),district:$('#f-district').value.trim(),addr:$('#f-addr').value.trim(),lat:S._mkLat,lng:S._mkLng};
+  if(S.online){
+    const fd=new FormData();
+    Object.keys(item).forEach(k=>fd.append(k,item[k]===null?'':item[k]));
+    S.photos.forEach(p=>{const bin=atob(p.split(',')[1]);const arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);fd.append('photos',new Blob([arr],{type:'image/jpeg'}),'p.jpg');});
+    try{const r=await fetch('api/items',{method:'POST',headers:{Authorization:'Bearer '+S.token},body:fd});
+      if(r.ok){S.items.unshift(await r.json());}else{toast('Ошибка сервера: '+(await r.text()));return;}}
+    catch(e){toast('Сервер недоступен');return;}
+  }else{
+    S.items.unshift(Object.assign({id:'u'+Date.now(),user:S.user.name,photos:S.photos.slice(),created:Date.now()},item));
+  }
+  $('#addForm').reset();S.photos=[];renderPhotos();S._mkLat=null;S._mkLng=null;$('#miniHint').textContent='Тапните по карте, чтобы поставить метку';
+  renderAll();go('feed');toast('Опубликовано! Вещь видна на карте 🗺');
+};
+
+/* ---------- Профиль и вход ---------- */
+$('#tabLogin').onclick=()=>{S.authTab='login';$('#tabLogin').classList.add('on');$('#tabReg').classList.remove('on');$('#loginForm').hidden=false;$('#regForm').hidden=true;$('#authNote').hidden=true;};
+$('#tabReg').onclick=()=>{S.authTab='reg';$('#tabReg').classList.add('on');$('#tabLogin').classList.remove('on');$('#regForm').hidden=false;$('#loginForm').hidden=true;$('#authNote').hidden=true;loadCaptcha();};
+$('#btnReg').onclick=async()=>{
+  const n=$('#r-name').value.trim(),e=$('#r-email').value.trim(),p=$('#r-pass').value,ph=$('#r-phone').value.trim();
+  if(!n||!e||p.length<4){showNote('#authNote','Заполните имя, почту и пароль (от 4 символов)');return;}
+  if(!$('#r-privacy').checked){showNote('#authNote','Нужно согласие с политикой конфиденциальности');return;}
+  const cap=$('#r-captcha').value.trim();
+  if(CAP.offline){if(parseInt(cap,10)!==CAP.ans){showNote('#authNote','Неверный ответ на проверку');loadCaptcha();return;}}
+  else if(!cap){showNote('#authNote','Введите ответ на проверку');return;}
+  try{
+    if(S.online){
+      const r=await fetch('api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n,email:e,pass:p,city:$('#r-city').value.trim(),contact:$('#r-contact').value.trim(),phone:ph,capToken:CAP.token,capAnswer:cap})});
+      const j=await r.json();
+      if(!r.ok){showNote('#authNote',j.error||'Не получилось');loadCaptcha();return;}
+      S.token=j.token;localStorage.setItem('odarom_token',j.token);S.user=j.user;
+      S.items=await (await fetch('api/items')).json();
+    }else{demoRegister(n,e,p,$('#r-city').value.trim(),$('#r-contact').value.trim());S.user.phone=ph;}
+    afterAuth('Добро пожаловать, '+n+'!');
+  }catch(err){showNote('#authNote',err.message||'Ошибка');}
+};
+$('#btnLogin').onclick=async()=>{
+  const e=$('#l-email').value.trim(),p=$('#l-pass').value;
+  if(!e||!p){showNote('#authNote','Введите почту и пароль');return;}
+  try{
+    if(S.online){
+      const r=await fetch('api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:e,pass:p})});
+      const j=await r.json();
+      if(!r.ok){showNote('#authNote',j.error||'Не получилось');return;}
+      S.token=j.token;localStorage.setItem('odarom_token',j.token);S.user=j.user;
+    }else{demoLogin(e,p);}
+    afterAuth('С возвращением!');
+  }catch(err){showNote('#authNote',err.message||'Ошибка');}
+};
+function showNote(sel,t){const n=$(sel);n.hidden=false;n.textContent=t;}
+function afterAuth(msg){updateAuthUI();renderProfileInfo();loadAdmin();renderAll();chatFetch(true);toast(msg);go('profile');}
+function renderProfileInfo(){
+  const el=$('#profileInfo');
+  if(!S.user){el.hidden=true;el.textContent='';return;}
+  el.hidden=false;
+  el.innerHTML='Вы вошли как <b>'+esc(S.user.name)+'</b>'+(S.user.email?' · '+esc(S.user.email):'')+(S.user.is_admin?' · <span class="admin-tag">администратор</span>':'');
+}
+async function loadAdmin(){
+  const box=$('#adminBox');
+  if(!S.user||!S.user.is_admin||!S.online){box.hidden=true;box.innerHTML='';return;}
+  try{
+    const r=await fetch('api/admin/users',{headers:{Authorization:'Bearer '+S.token}});
+    if(!r.ok){box.hidden=true;return;}
+    const j=await r.json();
+    box.hidden=false;
+    box.innerHTML='<h3 class="admin-h">👑 Админ-панель</h3><div class="note">Первый зарегистрированный пользователь — администратор. Удаление аккаунта стирает его объявления и сообщения чата.</div>'
+     +j.users.map(u=>'<div class="my-item"><div class="mi-ph">'+(u.is_admin?'👑':'👤')+'</div><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px">'+esc(u.name)+(u.is_admin?' <span class="admin-tag">админ</span>':'')+'</div><div style="font-size:12px;color:var(--muted)">'+esc(u.email)+' · объявлений: '+u.items+'</div></div>'+(u.is_admin?'':'<button type="button" class="del" data-admin-del="'+u.id+'">Удалить</button>')+'</div>').join('');
+    box.querySelectorAll('[data-admin-del]').forEach(b=>b.onclick=async()=>{
+      if(!confirm('Удалить пользователя вместе со всеми его объявлениями и сообщениями?'))return;
+      try{
+        const r2=await fetch('api/admin/users/'+b.dataset.adminDel,{method:'DELETE',headers:{Authorization:'Bearer '+S.token}});
+        const j2=await r2.json().catch(()=>({}));
+        if(!r2.ok){toast(j2.error||'Не получилось');return;}
+        toast('Пользователь удалён');
+        S.items=await (await fetch('api/items')).json();
+        renderAll();loadAdmin();
+      }catch(e){toast('Сервер недоступен');}
+    });
+  }catch(e){box.hidden=true;}
+}
+$('#btnLogout').onclick=async()=>{
+  if(S.online){try{await fetch('api/logout',{method:'POST',headers:{Authorization:'Bearer '+S.token}});}catch(e){}}
+  S.token='';localStorage.removeItem('odarom_token');
+  S.user=null;if(!S.online)demoLogout();
+  updateAuthUI();renderProfileInfo();loadAdmin();renderAll();toast('Вы вышли из аккаунта');
+};
+function renderMyItems(){
+  const box=$('#myItems');
+  const mine=S.items.filter(i=>S.user&&(String(i.user_id)===String(S.user.id)||i.user===S.user.name));
+  if(!mine.length){box.innerHTML='<div class="note">Вы пока ничего не публиковали. Нажмите «＋» внизу!</div>';return;}
+  box.innerHTML=mine.map(it=>{const p0=(it.photos&&it.photos[0])?it.photos[0]:'';return '<div class="my-item"><div class="mi-ph">'+(p0?'<img src="'+((p0.startsWith('data:')||p0.startsWith('/'))?p0:'photo/'+p0)+'">':(EMOJI[it.category]||'📦'))+'</div><div><div style="font-weight:700;font-size:14px">'+esc(it.title)+'</div><div style="font-size:12px;color:var(--muted)">'+(MODES[it.mode]||MODES.free).label+'</div></div><button type="button" class="del" data-del="'+it.id+'">Удалить</button></div>';}).join('');
+  box.querySelectorAll('.del').forEach(b=>b.onclick=()=>delItem(b.dataset.del));
+}
+if(location.protocol!=="file:"){const ml=document.createElement("link");ml.rel="manifest";ml.href="manifest.json";document.head.appendChild(ml);}
+boot();
+</script>
+
+<div class="pmodal" id="privacyModal" hidden>
+  <div class="pmodal-box">
+    <h3>Политика конфиденциальности</h3>
+    <p><b>«Отдам даром»</b> хранит: имя, почту, город, контакт по вашему выбору и телефон.</p>
+    <p><b>Телефон зашифрован</b> на сервере и никогда не показывается в общем списке: его видят только зарегистрированные пользователи после нажатия кнопки «Показать телефон» — не чаще 30 раз в час с одного устройства.</p>
+    <p><b>Местоположение</b> определяется только по нажатию кнопки «Я здесь» и хранится как координата объявления, без привязки к личности.</p>
+    <p>Данные не передаются третьим лицам и не используются в рекламе. Объявление удаляется в один клик; полностью удалить аккаунт можно письмом на почту поддержки.</p>
+    <button type="button" class="btn-pub" id="privacyClose">Понятно</button>
+  </div>
+</div>
+<script>
+/* ---------- Телефон, капча, политика ---------- */
+
+/* ---------- Телефон, капча, политика ---------- */
+let CAP={offline:true,ans:0,token:''};
+async function loadCaptcha(){
+  try{
+    if(S.online){const r=await fetch('api/captcha');const j=await r.json();$('#capQ').textContent=j.q+' =';CAP.offline=false;CAP.token=j.token;return;}
+  }catch(e){}
+  const a=2+Math.floor(Math.random()*9),b=2+Math.floor(Math.random()*9);
+  $('#capQ').textContent=a+' + '+b+' =';CAP.offline=true;CAP.ans=a+b;
+}
+$('#capRef').onclick=loadCaptcha;
+$('#privacyLink').onclick=function(ev){ev.preventDefault();$('#privacyModal').hidden=false;};
+$('#privacyClose').onclick=()=>{$('#privacyModal').hidden=true;};
+document.addEventListener('click',function(e){const b=e.target.closest('.btn-tel');if(b)showPhone(b.dataset.id,b);});
+async function showPhone(id,btn){
+  if(!S.user){toast('Войдите, чтобы увидеть телефон');return;}
+  if(S.online){
+    btn.disabled=true;btn.textContent='…';
+    try{
+      const r=await fetch('api/items/'+id+'/phone',{headers:{Authorization:'Bearer '+S.token}});
+      const j=await r.json();
+      if(!r.ok){toast(j.error||'Не получилось');btn.disabled=false;btn.textContent='📞 Показать телефон';return;}
+      btn.outerHTML='<div class="tel-line">📞 <a href="tel:'+esc(j.phone)+'">'+esc(j.phone)+'</a> <a class="btn2 btn-wa" target="_blank" rel="noopener" href="https://wa.me/'+j.phone.replace(/[^0-9]/g,'')+'">WhatsApp</a></div>';
+    }catch(err){toast('Ошибка связи с сервером');btn.disabled=false;btn.textContent='📞 Показать телефон';}
+  }else{
+    btn.outerHTML='<div class="tel-line">📞 '+esc(S.user.phone||'номер не указан (демо-режим)')+'</div>';
+  }
+}
+
+/* ---------- Смена пароля ---------- */
+$('#btnPass').onclick=async()=>{
+  const cur=$('#p-cur').value, nx=$('#p-new').value;
+  if(!cur){toast('Введите текущий пароль');return;}
+  if(nx.length<4){toast('Новый пароль: от 4 символов');return;}
+  if(!S.online){toast('Смена пароля работает только онлайн');return;}
+  try{
+    const r=await fetch('api/passwd',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+S.token},body:JSON.stringify({current:cur,next:nx})});
+    const j=await r.json();
+    if(!r.ok){toast(j.error||'Не получилось');return;}
+    $('#p-cur').value='';$('#p-new').value='';toast('Пароль изменён');
+  }catch(e){toast('Сервер недоступен');}
+};
+
+/* ---------- Восстановление пароля по почте ---------- */
+$('#btnForgot').onclick=()=>{const b=$('#resetBox');b.hidden=!b.hidden;$('#rsNote').hidden=true;};
+$('#btnResetReq').onclick=async()=>{
+  const email=$('#rs-email').value.trim();
+  if(!S.online){showNote('#rsNote','Восстановление работает только при подключении к серверу');return;}
+  if(!email){showNote('#rsNote','Укажите почту');return;}
+  try{
+    const r=await fetch('api/reset-req',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});
+    const j=await r.json();
+    if(!r.ok){showNote('#rsNote',j.error||'Не получилось');return;}
+    $('#resetStep2').hidden=false;
+    showNote('#rsNote','Код отправлен на почту (загляните и в папку «Спам»). Действует 15 минут.');
+  }catch(e){showNote('#rsNote','Сервер недоступен');}
+};
+$('#btnResetOk').onclick=async()=>{
+  const email=$('#rs-email').value.trim(), code=$('#rs-code').value.trim(), pw=$('#rs-pass').value;
+  if(!code||pw.length<4){showNote('#rsNote','Введите код и новый пароль (от 4 символов)');return;}
+  try{
+    const r=await fetch('api/reset-confirm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,code,pass:pw})});
+    const j=await r.json();
+    if(!r.ok){showNote('#rsNote',j.error||'Не получилось');return;}
+    $('#resetBox').hidden=true;$('#resetStep2').hidden=true;
+    $('#tabLogin').onclick();
+    showNote('#authNote','Пароль изменён — войдите с новым паролем');
+  }catch(e){showNote('#rsNote','Сервер недоступен');}
+};
+
+/* ---------- Общий чат (сворачиваемый) ---------- */
+let CHAT={last:0};
+function chatHTML(m){
+  const mine=S.user&&String(m.user_id)===String(S.user.id);
+  const canDel=mine||(S.user&&S.user.is_admin);
+  return '<div class="cm'+(mine?' mine':'')+'" data-mid="'+m.id+'"><div class="cm-u">'+esc(m.user)+(canDel?' <button class="cm-del" data-cd="'+m.id+'" title="удалить">✕</button>':'')+'</div><div class="cm-t">'+esc(m.text)+'</div></div>';
+}
+async function chatFetch(initial){
+  if(!S.online)return;
+  try{
+    const r=await fetch('api/chat'+(initial?'':'?after='+CHAT.last),{headers:S.token?{Authorization:'Bearer '+S.token}:{}});
+    if(!r.ok)return;
+    const j=await r.json();
+    const box=$('#chatMsgs');
+    if(initial){
+      box.innerHTML=j.msgs.length?j.msgs.map(chatHTML).join(''):'<div class="note">Пока тихо. Напишите первое сообщение!</div>';
+      CHAT.last=(j.msgs.length?j.msgs[j.msgs.length-1].id:0);
+    }else if(j.msgs.length){
+      const quiet=box.querySelector('.note');if(quiet)quiet.remove();
+      box.insertAdjacentHTML('beforeend',j.msgs.map(chatHTML).join(''));
+      CHAT.last=j.msgs[j.msgs.length-1].id;
+      if($('#chatPanel').hidden)$('#chatDot').hidden=false;
+    }
+    box.scrollTop=box.scrollHeight;
+  }catch(e){}
+}
+$('#chatFab').onclick=()=>{
+  if(!S.online){toast('Чат работает при подключении к серверу');return;}
+  const p=$('#chatPanel');
+  if(p.hidden){p.hidden=false;$('#chatDot').hidden=true;chatFetch(true);$('#chatInput').focus();}
+  else p.hidden=true;
+};
+$('#chatClose').onclick=()=>{$('#chatPanel').hidden=true;};
+$('#chatSend').onclick=async()=>{
+  if(!S.user){toast('Войдите, чтобы писать в чат');go('profile');return;}
+  const t=$('#chatInput').value.trim();if(!t)return;
+  $('#chatInput').value='';
+  try{
+    const r=await fetch('api/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+S.token},body:JSON.stringify({text:t})});
+    const j=await r.json();
+    if(!r.ok){toast(j.error||'Не получилось');return;}
+    const box=$('#chatMsgs');const quiet=box.querySelector('.note');if(quiet)quiet.remove();
+    box.insertAdjacentHTML('beforeend',chatHTML(j.msg));
+    CHAT.last=j.msg.id;box.scrollTop=box.scrollHeight;
+  }catch(e){toast('Сервер недоступен');}
+};
+$('#chatInput').onkeydown=e=>{if(e.key==='Enter')$('#chatSend').click();};
+document.addEventListener('click',async e=>{
+  const d=e.target.closest('.cm-del');if(!d)return;
+  if(!confirm('Удалить сообщение?'))return;
+  try{const r=await fetch('api/chat/'+d.dataset.cd,{method:'DELETE',headers:{Authorization:'Bearer '+S.token}});if(r.ok){const el=document.querySelector('[data-mid="'+d.dataset.cd+'"]');if(el)el.remove();}}catch(e){}
+});
+setInterval(()=>{if(S.online)chatFetch(false);},8000);
+</script>
+
+<script>
+/* Сервис-воркер: odarom-sw.js; старые регистрации снимаем,
+   чтобы телефон больше никогда не показывал устаревшую версию страницы */
+if('serviceWorker' in navigator && location.protocol!=='file:'){
+  navigator.serviceWorker.register('./odarom-sw.js').catch(()=>{});
+  navigator.serviceWorker.getRegistrations().then(function(rs){
+    rs.forEach(function(r){
+      var u=(r.active&&r.active.scriptURL)||(r.waiting&&r.waiting.scriptURL)||'';
+      if(u.indexOf('sw.js')>-1 && u.indexOf('odarom-sw.js')<0){try{r.unregister();}catch(e){}}
+    });
+  });
+}
+</script>
+</body>
+</html>
